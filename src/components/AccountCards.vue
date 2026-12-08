@@ -1,7 +1,9 @@
 <script setup>
 import { ref } from 'vue'
-import { donationGroups } from '../data'
+import { useSiteContent } from '../content'
 import { asset } from '../utils'
+
+const site = useSiteContent()
 
 const copied = ref('')
 
@@ -31,28 +33,28 @@ async function copy(number) {
       <img :src="asset('images/qris-kendal.jpg')" alt="QRIS MCI Peduli Kendal" class="mt-6 w-full max-w-sm rounded-md" />
     </section>
 
-    <section v-for="group in donationGroups" :key="group.title" class="space-y-4">
+    <section v-for="(group, groupIndex) in site.donationGroups" :key="`${group.title}-${groupIndex}`" class="space-y-4">
       <h3 class="text-xl font-semibold tracking-tight text-gray-900">{{ group.title }}</h3>
       <div class="grid gap-4">
         <article
-          v-for="[bank, logo, number] in group.accounts"
-          :key="group.title + number"
+          v-for="(account, accountIndex) in group.accounts"
+          :key="`${group.title}-${account.number}-${accountIndex}`"
           class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-linear-to-br from-surface to-gray-50 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
         >
           <div class="flex items-center gap-4">
-            <img :src="asset(`images/${logo}`)" :alt="bank" class="h-10 w-20 object-contain sm:h-12 sm:w-24" />
+            <img :src="asset(`images/${account.logo}`)" :alt="account.bank" class="h-10 w-20 object-contain sm:h-12 sm:w-24" />
             <div>
-              <p class="font-medium text-gray-900">{{ bank }}</p>
-              <p class="font-mono text-lg tracking-wide text-gray-800">{{ number }}</p>
+              <p class="font-medium text-gray-900">{{ account.bank }}</p>
+              <p class="font-mono text-lg tracking-wide text-gray-800">{{ account.number }}</p>
               <p class="text-sm text-gray-600">a.n. MCI Peduli Kendal</p>
             </div>
           </div>
           <button
             type="button"
             class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-surface px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
-            @click="copy(number)"
+            @click="copy(account.number)"
           >
-            {{ copied === number ? 'Tersalin' : 'Salin' }}
+            {{ copied === account.number ? 'Tersalin' : 'Salin' }}
           </button>
         </article>
       </div>

@@ -1,5 +1,10 @@
 <script setup>
-import { asset, WHATSAPP } from '../utils'
+import { computed } from 'vue'
+import { useSiteContent } from '../content'
+import { asset, whatsappLink } from '../utils'
+
+const site = useSiteContent()
+const wa = computed(() => whatsappLink(site.value.contact.phone))
 </script>
 
 <template>
@@ -15,7 +20,7 @@ import { asset, WHATSAPP } from '../utils'
           </p>
           <div class="flex flex-wrap gap-4">
             <RouterLink to="/donasi" class="inline-flex items-center justify-center rounded-sm border border-transparent bg-primary px-3 py-2 text-center font-medium whitespace-nowrap text-white shadow-xs">Bergabung</RouterLink>
-            <a :href="WHATSAPP" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-surface px-3 py-2 text-center font-medium whitespace-nowrap text-gray-900 shadow-xs hover:bg-gray-50">Konsultasi</a>
+            <a :href="wa" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-surface px-3 py-2 text-center font-medium whitespace-nowrap text-gray-900 shadow-xs hover:bg-gray-50">Konsultasi</a>
           </div>
         </div>
         <div class="relative isolate rounded-xl sm:h-full lg:col-span-4">

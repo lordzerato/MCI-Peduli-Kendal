@@ -1,12 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { currentSession, logout } from '../internal'
+import { useRoute } from 'vue-router'
+import { sections } from '../contentModel'
+import { currentSession } from '../internal'
 
 const route = useRoute()
-const router = useRouter()
 const user = ref(currentSession())
-const pending = ref(false)
 const peranLabel = computed(() => (user.value?.peran === 'relawan' ? 'Relawan' : 'Pengurus'))
 const berlaku = computed(() => {
   const ms = user.value?.kedaluwarsa
@@ -17,19 +16,25 @@ const berlaku = computed(() => {
     timeZone: 'Asia/Jakarta',
   }).format(new Date(ms))
 })
-
-async function keluar() {
-  pending.value = true
-  await logout()
-  await router.replace({ name: 'internal-login', params: { internalKey: route.params.internalKey } })
-}
 </script>
 
 <template>
   <main v-if="user" class="mx-auto max-w-6xl px-4 pt-40 pb-24 xl:px-0">
     <p class="text-lg font-semibold tracking-tight text-gold">{{ peranLabel }}</p>
     <h1 class="mt-2 text-4xl font-semibold tracking-tighter text-gray-900 md:text-5xl">Ruang Internal</h1>
-    <p class="mt-4 max-w-2xl text-lg text-gray-700">Halo, {{ user.nama || user.email }}. Halaman ini hanya untuk pengurus dan relawan.</p>
+    <p class="mt-4 max-w-2xl text-lg text-gray-700">Halo, {{ user.nama || user.email }}. Pilih bagian untuk mengubah isi halaman publik.</p>
+
+    <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <li v-for="item in sections" :key="item.slug">
+        <RouterLink
+          :to="{ name: 'internal-bagian', params: { internalKey: route.params.internalKey, bagian: item.slug } }"
+          class="block h-full rounded-2xl border border-gray-200 bg-surface p-5 shadow-sm hover:border-primary/50"
+        >
+          <p class="font-medium text-gray-900">{{ item.judul }}</p>
+          <p class="mt-1 text-sm text-gray-600">{{ item.ringkas }}</p>
+        </RouterLink>
+      </li>
+    </ul>
 
     <section class="mt-8 max-w-2xl rounded-2xl border border-gray-200 bg-surface p-6 shadow-sm">
       <dl class="space-y-4 text-sm">
@@ -46,15 +51,7 @@ async function keluar() {
           <dd class="text-right font-medium text-gray-900">{{ berlaku }} WIB</dd>
         </div>
       </dl>
-      <p class="mt-6 text-sm text-gray-600">Akun diatur di spreadsheet internal. Kata sandi tidak disimpan di situs, dan sesi tab ini hilang saat tab ditutup.</p>
-      <button
-        type="button"
-        class="mt-6 inline-flex items-center justify-center rounded-md border border-gray-300 bg-surface px-5 py-3 font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60"
-        :disabled="pending"
-        @click="keluar"
-      >
-        Keluar
-      </button>
+      <p class="mt-6 text-sm text-gray-600">Pengurus dan relawan dapat menyimpan perubahan. Kata sandi tidak disimpan di situs, dan sesi tab ini hilang saat tab ditutup.</p>
     </section>
   </main>
 </template>

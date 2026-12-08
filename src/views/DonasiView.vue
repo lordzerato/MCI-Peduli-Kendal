@@ -1,8 +1,10 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import AccountCards from '../components/AccountCards.vue'
+import { useSiteContent } from '../content'
 import { openWhatsapp } from '../utils'
 
+const site = useSiteContent()
 const kinds = ['Infaq/Sedekah', 'Zakat', 'Wakaf', 'Kemanusiaan/Bencana/Peduli Palestina']
 const form = reactive({
   nama: '',
@@ -24,7 +26,7 @@ function submit() {
     `Jumlah Donasi: ${form.jumlah}`,
     `Keterangan: ${form.keterangan || '-'}`,
   ].join('\n')
-  openWhatsapp(text)
+  openWhatsapp(text, site.value.contact.phone)
   sent.value = true
 }
 </script>

@@ -1,6 +1,10 @@
 <script setup>
-import { address, contact, socials } from '../data'
+import { computed } from 'vue'
+import { useSiteContent } from '../content'
+import { asset, whatsappLink } from '../utils'
 
+const site = useSiteContent()
+const wa = computed(() => whatsappLink(site.value.contact.phone))
 const footerLinks = [
   { label: 'Tentang Kami', to: '/tentang' },
   { label: 'Kontak', to: '/kontak' },
@@ -8,7 +12,6 @@ const footerLinks = [
   { label: 'Rekening Donasi', to: '/rekening' },
   // { label: 'Berita', href: 'https://berita.mualafcenterindonesia.or.id' },
 ]
-import { asset, WHATSAPP } from '../utils'
 </script>
 
 <template>
@@ -30,7 +33,7 @@ import { asset, WHATSAPP } from '../utils'
         <div>
           <div class="mt-4 mr-2 flex items-center">
             <a
-              v-for="item in socials"
+              v-for="item in site.socials"
               :key="item.label"
               :href="item.href"
               target="_blank"
@@ -72,21 +75,21 @@ import { asset, WHATSAPP } from '../utils'
             <svg viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
             <div class="text-gray-600">
               <p class="font-medium text-gray-900">Alamat</p>
-              <a :href="address.href" target="_blank" rel="noopener" class="mt-1 hover:text-gray-900">{{ address.text }}</a>
+              <a :href="site.address.href" target="_blank" rel="noopener" class="mt-1 hover:text-gray-900">{{ site.address.text }}</a>
             </div>
           </div>
           <div class="flex gap-3">
             <svg viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" /></svg>
             <div class="text-gray-600">
               <p class="font-medium text-gray-900">WhatsApp</p>
-              <a :href="WHATSAPP" target="_blank" rel="noopener" class="mt-1 hover:text-gray-900">{{ contact.phone }}</a>
+              <a :href="wa" target="_blank" rel="noopener" class="mt-1 hover:text-gray-900">{{ site.contact.phone }}</a>
             </div>
           </div>
           <div class="flex gap-3">
             <svg viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></svg>
             <div class="text-gray-600">
               <p class="font-medium text-gray-900">Email</p>
-              <a :href="`mailto:${contact.email}`" class="mt-1 hover:text-gray-900">{{ contact.email }}</a>
+              <a :href="`mailto:${site.contact.email}`" class="mt-1 hover:text-gray-900">{{ site.contact.email }}</a>
             </div>
           </div>
         </div>

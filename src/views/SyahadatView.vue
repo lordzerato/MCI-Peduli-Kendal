@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { syahadatDocs } from '../data'
+import { useSiteContent } from '../content'
 import { openWhatsapp } from '../utils'
 import JoinCta from '../components/JoinCta.vue'
 
@@ -10,6 +10,7 @@ const statements = [
   'Saya bersedia mengikuti program pembinaan setelah ikrar syahadat.',
 ]
 
+const site = useSiteContent()
 const form = reactive({
   nama: '',
   kelamin: '',
@@ -42,7 +43,7 @@ function submit() {
     `Alasan Masuk Agama Islam: ${form.alasan}`,
     `Tanggal Rencana Syahadat: ${form.tanggalRencana}`,
   ].join('\n')
-  openWhatsapp(text)
+  openWhatsapp(text, site.value.contact.phone)
   sent.value = true
 }
 </script>
@@ -53,7 +54,7 @@ function submit() {
     <h1 class="mt-2 text-4xl font-semibold tracking-tighter text-gray-900 md:text-5xl">Syahadat</h1>
     <h2 class="mt-8 text-2xl font-semibold tracking-tight text-gray-900">Persyaratan Masuk Islam</h2>
     <div class="mt-4 grid gap-4 md:grid-cols-2">
-      <article v-for="(items, label) in syahadatDocs" :key="label" class="rounded-2xl border border-gray-200 bg-surface p-5 shadow-sm">
+      <article v-for="(items, label) in site.syahadatDocs" :key="label" class="rounded-2xl border border-gray-200 bg-surface p-5 shadow-sm">
         <h3 class="font-semibold text-primary">{{ label }}</h3>
         <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700">
           <li v-for="item in items" :key="item">{{ item }}</li>

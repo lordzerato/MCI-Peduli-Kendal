@@ -1,9 +1,11 @@
 <script setup>
-import { news, pillars, programGroups, programs, stats } from '../data'
-import { asset, WHATSAPP } from '../utils'
+import { useSiteContent } from '../content'
+import { asset, whatsappLink } from '../utils'
 import DotField from '../components/DotField.vue'
 import SectionDivider from '../components/SectionDivider.vue'
 import JoinCta from '../components/JoinCta.vue'
+
+const site = useSiteContent()
 
 const heart = 'M20.2426 4.75736C22.5053 7.02472 22.583 10.637 20.4786 12.993L11.9999 21.485L3.52138 12.993C1.41705 10.637 1.49571 7.01901 3.75736 4.75736C5.51545 2.99926 8.09315 2.56029 10.2605 3.44044L6.34315 7.35843L7.75736 8.77264L12 4.53L11.9872 4.51617C11.9918 4.52028 11.9964 4.5244 12.001 4.52853C14.35 2.42 17.98 2.49 20.2426 4.75736Z'
 const arrow = 'M16.0037 9.41421L7.39712 18.0208L5.98291 16.6066L14.5895 8H7.00373V6H18.0037V17H16.0037V9.41421Z'
@@ -24,7 +26,7 @@ function armStyle(index) {
 }
 function programWhatsapp(title) {
   const text = `Assalamualaikum Wr. Wb. Admin, saya ingin konsultasi ${title}`
-  return `https://api.whatsapp.com/send?phone=+6287710555510&text=${encodeURIComponent(text)}`
+  return whatsappLink(site.value.contact.phone, text)
 }
 function counterStyle(index) {
   return {
@@ -62,6 +64,13 @@ function counterStyle(index) {
             <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path :d="arrow" /></svg>
           </RouterLink>
         </div>
+        <a
+          v-if="site.news.title && site.news.href"
+          :href="site.news.href"
+          target="_blank"
+          rel="noopener"
+          class="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >{{ site.news.title }}</a>
 
         <div class="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden select-none [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_72%)]">
           <div class="h-[36rem] w-full max-w-[1500px]">
@@ -81,7 +90,7 @@ function counterStyle(index) {
           <span class="inline-flex rounded-full border border-primary px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-primary uppercase">Program Utama</span>
           <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
             <article
-              v-for="item in programs"
+              v-for="item in site.programs"
               :key="item.title"
               class="flex h-full flex-col rounded-3xl border border-gray-200 bg-surface p-8 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.55)] transition duration-300 ease-out hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_18px_40px_-18px_rgba(30,154,70,0.35)]"
             >
@@ -102,7 +111,7 @@ function counterStyle(index) {
         <div class="mt-10">
           <span class="inline-flex rounded-full border border-primary px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-primary uppercase">Program Unggulan</span>
           <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div v-for="group in programGroups" :key="group.title" class="relative">
+            <div v-for="group in site.programGroups" :key="group.title" class="relative">
               <article :class="cardClass">
                 <div class="relative flex items-center gap-2">
                   <div class="absolute -left-4 h-5 w-0.75 rounded-r-sm bg-primary"></div>
@@ -146,7 +155,7 @@ function counterStyle(index) {
             <div class="pointer-events-none relative flex h-[312px] w-[312px] items-center justify-center select-none">
               <div class="absolute size-[280px] animate-pulse rounded-full border border-gray-300 bg-gray-500/5"></div>
               <div
-                v-for="(label, index) in pillars"
+                v-for="(label, index) in site.pillars"
                 :key="label"
                 class="orbit-arm absolute flex items-center justify-center"
                 :style="armStyle(index)"
@@ -188,7 +197,7 @@ function counterStyle(index) {
           <h2 class="mb-10 text-3xl font-semibold tracking-tighter text-balance text-gray-900 md:text-4xl">Statistik</h2>
           <div class="grid grid-cols-2 gap-6 md:grid-cols-4">
             <article
-              v-for="item in stats"
+              v-for="item in site.stats"
               :key="item.label"
               class="group relative rounded-xl border border-gray-200 bg-linear-to-br from-surface to-gray-50 py-6 shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-lg"
             >

@@ -128,9 +128,13 @@ function normalize(data, token) {
   }
 }
 
+export async function request(body) {
+  return post(body)
+}
+
 async function post(body) {
   const endpoint = authEndpoint()
-  if (!endpoint) throw new Error('Layanan masuk belum dihubungkan.')
+  if (!endpoint) throw new Error('Layanan internal belum dihubungkan.')
   let response
   try {
     response = await fetch(endpoint, {
@@ -139,7 +143,7 @@ async function post(body) {
       signal: AbortSignal.timeout(20000),
     })
   } catch {
-    throw new Error('Tidak terhubung ke layanan masuk.')
+    throw new Error('Tidak terhubung ke layanan internal.')
   }
   let data = null
   try {
@@ -148,7 +152,7 @@ async function post(body) {
     data = null
   }
   if (!data || typeof data.ok !== 'boolean') {
-    throw new Error('Layanan masuk tidak menjawab dengan benar.')
+    throw new Error('Layanan internal tidak menjawab dengan benar.')
   }
   return data
 }

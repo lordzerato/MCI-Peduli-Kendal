@@ -6,6 +6,7 @@ import CabangView from '../views/CabangView.vue'
 import RekeningView from '../views/RekeningView.vue'
 import DonasiView from '../views/DonasiView.vue'
 import SyahadatView from '../views/SyahadatView.vue'
+import { bagianDari } from '../contentModel'
 import { ensureSession, internalEnabled, pathMatches } from '../internal'
 
 const routes = [
@@ -34,6 +35,13 @@ if (internalEnabled()) {
       beforeEnter: guardInternal,
       meta: { title: 'Ruang Internal | Mualaf Center Indonesia Peduli Kendal', internalArea: true, requiresInternalAuth: true },
     },
+    {
+      path: '/:internalKey/ruang/:bagian',
+      name: 'internal-bagian',
+      component: () => import('../views/InternalBagianView.vue'),
+      beforeEnter: guardInternal,
+      meta: { title: 'Kelola Konten | Mualaf Center Indonesia Peduli Kendal', internalArea: true, requiresInternalAuth: true },
+    },
   )
 }
 
@@ -59,7 +67,10 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title || 'Mualaf Center Indonesia Peduli Kendal'
+  const bagian = bagianDari(to.params.bagian)
+  document.title = bagian
+    ? `${bagian.judul} | Mualaf Center Indonesia Peduli Kendal`
+    : (to.meta.title || 'Mualaf Center Indonesia Peduli Kendal')
   let robots = document.head.querySelector('meta[name="robots"]')
   let referrer = document.head.querySelector('meta[name="referrer"]')
   if (to.meta.internalArea) {

@@ -1,10 +1,15 @@
 <script setup>
-import { WHATSAPP } from '../utils'
+import { computed } from 'vue'
+import { useSiteContent } from '../content'
+import { whatsappLink } from '../utils'
+
+const site = useSiteContent()
+const wa = computed(() => whatsappLink(site.value.contact.phone))
 </script>
 
 <template>
   <a
-    :href="WHATSAPP"
+    :href="wa"
     target="_blank"
     rel="noopener"
     aria-label="Chat via WhatsApp"

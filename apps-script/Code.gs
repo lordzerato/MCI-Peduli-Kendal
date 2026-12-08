@@ -12,6 +12,8 @@
  * 6. URL itu jadi VITE_AUTH_ENDPOINT. Path login jadi INTERNAL_PATH (bukan variabel VITE_).
  *    Simpan keduanya di .env lokal dan di GitHub Actions secrets. Jangan di-commit.
  * 7. Setiap ubah skrip: Deploy > Manage deployments > Edit > Version: New version.
+ * 8. Kelola konten memakai lembar Konten. Setelah menempel skrip ini, jalankan siapkan lagi,
+ *    lalu deploy versi baru. Baca konten bersifat publik. Simpan untuk pengurus dan relawan yang sedang masuk.
  */
 var PUTARAN_HASH = 1000
 var BATAS_GAGAL = 5
@@ -25,13 +27,15 @@ function doGet() {
 function doPost(e) {
   try {
     var raw = e && e.parameter && e.parameter.data ? String(e.parameter.data) : ''
-    if (!raw || raw.length > 4000) return json_({ ok: false, pesan: 'Permintaan tidak valid.' })
+    if (!raw || raw.length > 24000) return json_({ ok: false, pesan: 'Permintaan tidak valid.' })
     var body = JSON.parse(raw)
     if (!body || typeof body !== 'object') return json_({ ok: false, pesan: 'Permintaan tidak valid.' })
     var aksi = String(body.aksi || '')
     if (aksi === 'masuk') return json_(masuk_(body))
     if (aksi === 'sesi') return json_(sesi_(body))
     if (aksi === 'keluar') return json_(keluar_(body))
+    if (aksi === 'baca') return json_(baca_())
+    if (aksi === 'simpan') return json_(simpan_(body))
     return json_({ ok: false, pesan: 'Permintaan tidak valid.' })
   } catch (err) {
     return json_({ ok: false, pesan: 'Layanan masuk sedang tidak tersedia.' })
@@ -47,11 +51,14 @@ function siapkan() {
   var pengguna = pastikanSheet_(ss, 'Pengguna', ['email', 'nama', 'peran', 'hash', 'aktif', 'gagal', 'kunci_sampai'])
   var sesi = pastikanSheet_(ss, 'Sesi', ['token_hash', 'email', 'kedaluwarsa'])
   var bantuan = pastikanSheet_(ss, 'Bantuan', ['email', 'kata_sandi_sementara'])
+  var konten = pastikanSheet_(ss, 'Konten', ['kunci', 'json', 'diperbarui'])
   pengguna.getRange('A:D').setNumberFormat('@')
   pengguna.getRange('G:G').setNumberFormat('0')
   sesi.getRange('A:B').setNumberFormat('@')
   sesi.getRange('C:C').setNumberFormat('0')
   bantuan.getRange('A:B').setNumberFormat('@')
+  konten.getRange('A:B').setNumberFormat('@')
+  konten.getRange('C:C').setNumberFormat('0')
 }
 
 function buatHash() {
@@ -273,6 +280,292 @@ function denganKunci_(fn) {
   } finally {
     lock.releaseLock()
   }
+}
+
+var KUNCI_KONTEN_ = ['pengurus', 'program', 'sosial', 'kontak', 'visi', 'legal', 'donasi', 'syahadat', 'berita']
+var LOGO_BANK_ = { 'bsi.svg': true, 'bca.svg': true, 'btn.svg': true }
+var LABEL_SOSIAL_ = ['Facebook', 'Instagram', 'TikTok']
+
+function baca_() {
+  var ss = SpreadsheetApp.getActive()
+  var sh = ss ? ss.getSheetByName('Konten') : null
+  var konten = {}
+  if (!sh) return { ok: true, konten: konten }
+  var values = sh.getDataRange().getValues()
+  for (var i = 1; i < values.length; i++) {
+    var kunci = kunciKonten_(values[i][0])
+    if (!kunci) continue
+    var isi = null
+    try {
+      isi = JSON.parse(String(values[i][1] || ''))
+    } catch (err) {
+      isi = null
+    }
+    var hasil = validasiKonten_(kunci, isi)
+    if (hasil.ok) konten[kunci] = hasil.isi
+  }
+  return { ok: true, konten: konten }
+}
+
+function simpan_(body) {
+  var sesi = sesi_(body)
+  if (!sesi.ok) return { ok: false, pesan: 'Sesi berakhir. Masuk lagi.' }
+  var kunci = kunciKonten_(body.kunci)
+  if (!kunci) return { ok: false, pesan: 'Bagian tidak dikenal.' }
+  var ss = SpreadsheetApp.getActive()
+  if (!ss || !ss.getSheetByName('Konten')) {
+    return { ok: false, pesan: 'Lembar Konten belum ada. Jalankan fungsi siapkan, lalu deploy ulang.' }
+  }
+  var hasil = validasiKonten_(kunci, body.isi)
+  if (!hasil.ok) return hasil
+  var json = JSON.stringify(hasil.isi)
+  if (json.length > 20000) return { ok: false, pesan: 'Isi terlalu panjang.' }
+  return denganKunci_(function () {
+    tulisKonten_(kunci, json)
+    return { ok: true, kunci: kunci, isi: hasil.isi }
+  })
+}
+
+function tulisKonten_(kunci, json) {
+  var sh = sheet_('Konten')
+  var values = sh.getDataRange().getValues()
+  var row = 0
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === kunci) {
+      row = i + 1
+      break
+    }
+  }
+  if (!row) row = Math.max(sh.getLastRow(), 1) + 1
+  sh.getRange(row, 1, 1, 2).setNumberFormat('@')
+  sh.getRange(row, 3).setNumberFormat('0')
+  sh.getRange(row, 1, 1, 3).setValues([[kunci, json, Date.now()]])
+}
+
+function kunciKonten_(value) {
+  var kunci = String(value || '')
+  for (var i = 0; i < KUNCI_KONTEN_.length; i++) {
+    if (KUNCI_KONTEN_[i] === kunci) return kunci
+  }
+  return ''
+}
+
+function validasiKonten_(kunci, isi) {
+  if (kunci === 'pengurus') return validasiPengurus_(isi)
+  if (kunci === 'program') return validasiProgram_(isi)
+  if (kunci === 'sosial') return validasiSosial_(isi)
+  if (kunci === 'kontak') return validasiKontak_(isi)
+  if (kunci === 'visi') return validasiVisi_(isi)
+  if (kunci === 'legal') return validasiLegal_(isi)
+  if (kunci === 'donasi') return validasiDonasi_(isi)
+  if (kunci === 'syahadat') return validasiSyahadat_(isi)
+  if (kunci === 'berita') return validasiBerita_(isi)
+  return gagalKonten_('Bagian tidak dikenal.')
+}
+
+function validasiPengurus_(isi) {
+  if (!Array.isArray(isi) || isi.length < 1 || isi.length > 12) return gagalKonten_('Pengurus perlu 1 sampai 12 orang.')
+  var rows = []
+  for (var i = 0; i < isi.length; i++) {
+    var nama = teks_(isi[i] && isi[i].nama, 1, 80)
+    var jabatan = teks_(isi[i] && isi[i].jabatan, 1, 80)
+    if (!nama || !jabatan) return gagalKonten_('Nama dan jabatan pengurus wajib diisi.')
+    rows.push({ nama: nama, jabatan: jabatan })
+  }
+  return { ok: true, isi: rows }
+}
+
+function validasiProgram_(isi) {
+  var utama = isi && Array.isArray(isi.utama) ? isi.utama : null
+  var unggulan = isi && Array.isArray(isi.unggulan) ? isi.unggulan : null
+  if (!utama || utama.length < 1 || utama.length > 6) return gagalKonten_('Program utama perlu 1 sampai 6 entri.')
+  if (!unggulan || unggulan.length < 1 || unggulan.length > 6) return gagalKonten_('Program unggulan perlu 1 sampai 6 kelompok.')
+  var utamaBersih = []
+  for (var i = 0; i < utama.length; i++) {
+    var title = teks_(utama[i] && utama[i].title, 1, 80)
+    var body = teks_(utama[i] && utama[i].body, 1, 400)
+    var button = teks_(utama[i] && utama[i].button, 1, 40)
+    var textSent = teks_(utama[i] && utama[i].textSent, 1, 80)
+    var ikon = ikon_(utama[i] ? utama[i].ikon : undefined)
+    if (!title || !body || !button || !textSent || ikon === undefined) {
+      return gagalKonten_('Lengkapi judul, isi, tombol, dan teks WhatsApp pada program utama.')
+    }
+    utamaBersih.push({ title: title, body: body, button: button, textSent: textSent, ikon: ikon })
+  }
+  var unggulanBersih = []
+  for (var g = 0; g < unggulan.length; g++) {
+    var judulGrup = teks_(unggulan[g] && unggulan[g].title, 1, 80)
+    var isiGrup = teks_(unggulan[g] && unggulan[g].body, 1, 300)
+    var items = unggulan[g] && Array.isArray(unggulan[g].items) ? unggulan[g].items : null
+    if (!judulGrup || !isiGrup || !items || items.length < 1 || items.length > 8) {
+      return gagalKonten_('Lengkapi kelompok program unggulan dan kegiatannya.')
+    }
+    var anak = []
+    for (var j = 0; j < items.length; j++) {
+      var judul = teks_(items[j] && items[j].title, 1, 80)
+      var isiItem = teks_(items[j] && items[j].body, 1, 240)
+      if (!judul || !isiItem) return gagalKonten_('Judul dan isi kegiatan unggulan wajib diisi.')
+      anak.push({ title: judul, body: isiItem })
+    }
+    unggulanBersih.push({ title: judulGrup, body: isiGrup, items: anak })
+  }
+  return { ok: true, isi: { utama: utamaBersih, unggulan: unggulanBersih } }
+}
+
+function validasiSosial_(isi) {
+  if (!Array.isArray(isi)) return gagalKonten_('Tautan sosial belum lengkap.')
+  var byLabel = {}
+  var jumlah = 0
+  for (var i = 0; i < isi.length; i++) {
+    var label = labelSosial_(isi[i] && isi[i].label)
+    var href = url_(isi[i] && isi[i].href, 300)
+    if (!label || !href || byLabel[label]) return gagalKonten_('Tautan sosial harus https dan ketiga platform wajib diisi.')
+    byLabel[label] = { label: label, href: href }
+    jumlah++
+  }
+  if (jumlah !== LABEL_SOSIAL_.length) return gagalKonten_('Facebook, Instagram, dan TikTok wajib diisi.')
+  var rows = []
+  for (var s = 0; s < LABEL_SOSIAL_.length; s++) rows.push(byLabel[LABEL_SOSIAL_[s]])
+  return { ok: true, isi: rows }
+}
+
+function validasiKontak_(isi) {
+  var phone = telepon_(isi && isi.phone)
+  var email = surel_(isi && isi.email)
+  var hours = isi && Array.isArray(isi.hours) ? isi.hours : null
+  var text = teks_(isi && isi.address && isi.address.text, 1, 200)
+  var href = url_(isi && isi.address && isi.address.href, 400)
+  if (!phone || !email || !hours || hours.length < 1 || hours.length > 7 || !text || !href) {
+    return gagalKonten_('Lengkapi telepon, email, jam, dan alamat. Tautan peta harus https.')
+  }
+  var jadwal = []
+  for (var i = 0; i < hours.length; i++) {
+    var day = teks_(hours[i] && hours[i].day, 1, 40)
+    var time = teks_(hours[i] && hours[i].time, 1, 40)
+    if (!day || !time) return gagalKonten_('Hari dan jam operasional wajib diisi.')
+    jadwal.push({ day: day, time: time })
+  }
+  return { ok: true, isi: { phone: phone, email: email, hours: jadwal, address: { text: text, href: href } } }
+}
+
+function validasiVisi_(isi) {
+  var kalimat = teks_(isi && isi.vision, 1, 500)
+  var daftar = daftarTeks_(isi && isi.missions, 8, 300)
+  if (!kalimat || !daftar) return gagalKonten_('Visi dan misi wajib diisi, paling banyak 8 misi.')
+  return { ok: true, isi: { vision: kalimat, missions: daftar } }
+}
+
+function validasiLegal_(isi) {
+  if (!Array.isArray(isi) || isi.length < 1 || isi.length > 12) return gagalKonten_('Legalitas perlu 1 sampai 12 baris.')
+  var rows = []
+  for (var i = 0; i < isi.length; i++) {
+    var label = teks_(isi[i] && isi[i].label, 1, 60)
+    var value = teks_(isi[i] && isi[i].value, 1, 160)
+    if (!label || !value) return gagalKonten_('Label dan isi legalitas wajib diisi.')
+    rows.push({ label: label, value: value })
+  }
+  return { ok: true, isi: rows }
+}
+
+function validasiDonasi_(isi) {
+  if (!Array.isArray(isi) || isi.length < 1 || isi.length > 4) return gagalKonten_('Donasi perlu 1 sampai 4 kelompok.')
+  var groups = []
+  for (var i = 0; i < isi.length; i++) {
+    var title = teks_(isi[i] && isi[i].title, 1, 80)
+    var accounts = isi[i] && Array.isArray(isi[i].accounts) ? isi[i].accounts : null
+    if (!title || !accounts || accounts.length < 1 || accounts.length > 6) {
+      return gagalKonten_('Lengkapi kelompok donasi dan rekeningnya.')
+    }
+    var rows = []
+    for (var j = 0; j < accounts.length; j++) {
+      var bank = teks_(accounts[j] && accounts[j].bank, 1, 80)
+      var file = akunLogo_(accounts[j] && accounts[j].logo)
+      var number = rekening_(accounts[j] && accounts[j].number)
+      if (!bank || !file || !number) return gagalKonten_('Nama bank, logo, dan nomor rekening wajib valid.')
+      rows.push({ bank: bank, logo: file, number: number })
+    }
+    groups.push({ title: title, accounts: rows })
+  }
+  return { ok: true, isi: groups }
+}
+
+function validasiSyahadat_(isi) {
+  var wni = daftarTeks_(isi && isi.WNI, 12, 200)
+  var wna = daftarTeks_(isi && isi.WNA, 12, 200)
+  if (!wni || !wna) return gagalKonten_('Dokumen WNI dan WNA wajib diisi, paling banyak 12 butir.')
+  return { ok: true, isi: { WNI: wni, WNA: wna } }
+}
+
+function validasiBerita_(isi) {
+  var title = teks_(isi && isi.title, 1, 140)
+  var href = url_(isi && isi.href, 300)
+  if (!title || !href) return gagalKonten_('Judul berita dan tautan https wajib diisi.')
+  return { ok: true, isi: { title: title, href: href } }
+}
+
+function daftarTeks_(list, maxItem, maxLen) {
+  if (!Array.isArray(list) || list.length < 1 || list.length > maxItem) return null
+  var rows = []
+  for (var i = 0; i < list.length; i++) {
+    var baris = teks_(list[i], 1, maxLen)
+    if (!baris) return null
+    rows.push(baris)
+  }
+  return rows
+}
+
+function teks_(value, min, max) {
+  if (typeof value !== 'string') return ''
+  var s = value.replace(/[\u0000-\u001F\u007F]/g, '').replace(/^\s+|\s+$/g, '')
+  if (s.length < min || s.length > max) return ''
+  return s
+}
+
+function url_(value, max) {
+  var s = teks_(value, 8, max)
+  if (!s || !/^https:\/\/[^\s<>"']+$/.test(s)) return ''
+  return s
+}
+
+function telepon_(value) {
+  var phone = teks_(value, 8, 30)
+  if (!phone || !/^[0-9+\-\s().]+$/.test(phone)) return ''
+  var digits = phone.replace(/\D/g, '')
+  if (digits.length < 8 || digits.length > 15) return ''
+  return phone
+}
+
+function surel_(value) {
+  var email = teks_(value, 6, 120).toLowerCase()
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ''
+  return email
+}
+
+function rekening_(value) {
+  var number = teks_(typeof value === 'string' ? value : '', 6, 20).replace(/\s/g, '')
+  if (!/^\d{6,20}$/.test(number)) return ''
+  return number
+}
+
+function ikon_(value) {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'number' || value !== Math.floor(value) || value < 0 || value > 5) return undefined
+  return value
+}
+
+function labelSosial_(value) {
+  for (var i = 0; i < LABEL_SOSIAL_.length; i++) {
+    if (LABEL_SOSIAL_[i] === value) return value
+  }
+  return ''
+}
+
+function akunLogo_(value) {
+  return LOGO_BANK_[value] ? value : ''
+}
+
+function gagalKonten_(pesan) {
+  return { ok: false, pesan: pesan }
 }
 
 function json_(obj) {
